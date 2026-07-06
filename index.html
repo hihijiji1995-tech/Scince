@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>상태 변화와 열에너지 실험실 v4</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --accent: #f59e0b;
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #cbd5e1;
+            --glass: rgba(255, 255, 255, 0.85);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+        body { 
+            font-family: 'Pretendard', sans-serif; 
+            background-color: var(--bg); 
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Header */
+        header {
+            padding: 0.75rem 2rem;
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            z-index: 50;
+        }
+        h1 { font-family: 'Noto Serif KR', serif; font-size: 1.1rem; color: var(--primary); }
+        .experiment-selector { display: flex; gap: 0.5rem; }
+        .tab-btn {
+            padding: 0.5rem 1.2rem;
+            border: 1px solid var(--border);
+            background: #fff;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+
+        /* Main Layout */
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 1rem;
+            padding: 1.25rem;
+            max-width: 1420px;
+            margin: 0 auto;
+            width: 100%;
+            height: calc(100vh - 140px);
+        }
+
+        /* Left: Experiment Scene */
+        .scene-container {
+            background: white;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        .scene-header {
+            padding: 0.8rem 1.2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+        }
+        .exp-title { font-weight: 800; color: #334155; font-size: 1.05rem; }
+        .sensor-display { display: flex; gap: 0.75rem; }
+        .sensor-box {
+            background: #0f172a;
+            color: #34d399;
+            padding: 0.5rem 1rem;
+            border-radius: 12px;
+            font-family: 'Courier New', Courier, monospace;
+            text-align: right;
+            min-width: 120px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .sensor-label { font-size: 0.7rem; color: #94a3b8; display: block; margin-bottom: 2px; text-align: left; text-transform: uppercase; }
+        .sensor-value { font-size: 1.4rem; font-weight: 700; }
+
+        .canvas-area {
+            flex: 1;
+            position: relative;
+            background: radial-gradient(circle at 50% 50%, #ffffff 0%, #f1f5f9 100%);
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 65px;
+        }
+
+        /* Lab Equipment Visuals */
+        .lab-setup {
+            position: relative;
+            width: 420px;
+            height: 460px;
+            transform: scale(1.08);
+            transform-origin: center bottom;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Large Outer Beaker (Water Bath) */
+        .outer-beaker {
+            position: absolute;
+            bottom: 45px;
+            width: 240px;
+            height: 240px;
+            border: 3px solid rgba(148, 163, 184, 0.6);
+            border-top: none;
+            border-radius: 0 0 35px 35px;
+            background: rgba(255, 255, 255, 0.1);
+            z-index: 1;
+            overflow: hidden;
+        }
+        .outer-water {
+            position: absolute;
+            bottom: 0; width: 100%; height: 75%;
+            background: linear-gradient(180deg, rgba(186, 230, 253, 0.45) 0%, rgba(56, 189, 248, 0.25) 100%);
+        }
+        .outer-water.boiling::before,
+        .outer-water.boiling::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-repeat: repeat;
+            opacity: 0.75;
+            animation: boilUp 1.4s linear infinite;
+        }
+        .outer-water.boiling::before {
+            background-image:
+                radial-gradient(circle at 18% 88%, rgba(255,255,255,0.9) 0 4px, transparent 4.5px),
+                radial-gradient(circle at 36% 92%, rgba(255,255,255,0.85) 0 3px, transparent 3.5px),
+                radial-gradient(circle at 54% 86%, rgba(255,255,255,0.88) 0 4px, transparent 4.5px),
+                radial-gradient(circle at 72% 90%, rgba(255,255,255,0.82) 0 3px, transparent 3.5px),
+                radial-gradient(circle at 84% 94%, rgba(255,255,255,0.9) 0 4px, transparent 4.5px);
+        }
+        .outer-water.boiling::after {
+            background-image:
+                radial-gradient(circle at 26% 96%, rgba(255,255,255,0.72) 0 2.5px, transparent 3px),
+                radial-gradient(circle at 47% 90%, rgba(255,255,255,0.78) 0 3px, transparent 3.5px),
+                radial-gradient(circle at 65% 95%, rgba(255,255,255,0.72) 0 2.5px, transparent 3px);
+            animation-duration: 1.9s;
+        }
+        @keyframes boilUp {
+            0% { transform: translateY(8px); opacity: 0.2; }
+            35% { opacity: 0.65; }
+            100% { transform: translateY(-34px); opacity: 0; }
+        }
+
+        /* Inner Flask (Ice) */
+        .inner-flask {
+            position: absolute;
+            bottom: 85px; /* Sits in the water bath */
+            width: 140px;
+            height: 180px;
+            z-index: 4;
+            display: flex;
+            justify-content: center;
+        }
+        /* v4 Update: Stronger border for visibility */
+        .flask-shape {
+            width: 100%; height: 100%;
+            background: #111827;
+            clip-path: polygon(35% 0%, 65% 0%, 65% 42%, 96% 92%, 100% 100%, 0% 100%, 4% 92%, 35% 42%, 35% 0%);
+            position: relative;
+            border-radius: 0 0 14px 14px;
+            overflow: hidden;
+        }
+        .flask-shape::before {
+            content: '';
+            position: absolute;
+            inset: 4px;
+            background: rgba(255, 255, 255, 0.96);
+            clip-path: polygon(35.8% 1%, 64.2% 1%, 64.2% 41.5%, 94.5% 90.8%, 97.2% 97.2%, 2.8% 97.2%, 5.5% 90.8%, 35.8% 41.5%, 35.8% 1%);
+            border-radius: 0 0 11px 11px;
+            box-shadow: inset 0 -8px 14px rgba(226,232,240,0.35);
+        }
+        .ice-container {
+            position: absolute;
+            bottom: 12px; left: 15%; width: 70%; height: 50%;
+            z-index: 2;
+        }
+        .flask-meltwater {
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            bottom: 6px;
+            height: 0%;
+            background: linear-gradient(180deg, rgba(219, 234, 254, 0.82) 0%, rgba(125, 211, 252, 0.42) 100%);
+            clip-path: polygon(30% 0%, 70% 0%, 92% 100%, 8% 100%);
+            border-radius: 0 0 18px 18px / 0 0 12px 12px;
+            transition: height 0.9s ease, opacity 0.9s ease;
+            pointer-events: none;
+            z-index: 1;
+            filter: blur(0.3px);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.38);
+        }
+        .flask-liquid {
+            position: absolute;
+            left: 4px;
+            right: 4px;
+            bottom: 4px;
+            height: 46%;
+            background: linear-gradient(180deg, rgba(186, 230, 253, 0.62) 0%, rgba(56, 189, 248, 0.32) 100%);
+            clip-path: polygon(33% 0%, 67% 0%, 95.5% 100%, 4.5% 100%);
+            border-radius: 0 0 11px 11px;
+            display: none;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .flask-liquid.boiling {
+            animation: liquidBoil 0.9s ease-in-out infinite alternate;
+        }
+        .boiling-chips {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 16px;
+            height: 18px;
+            display: none;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .boiling-chip {
+            position: absolute;
+            width: 10px;
+            height: 7px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 50%;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+        }
+        .boiling-chip:nth-child(1) { left: 38%; bottom: 1px; }
+        .boiling-chip:nth-child(2) { left: 48%; bottom: 4px; }
+        .boiling-chip:nth-child(3) { left: 58%; bottom: 2px; }
+        .ice-cube {
+            position: absolute;
+            width: 24px; height: 24px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1.5px solid #cbd5e1;
+            border-radius: 4px;
+            transition: all 1s;
+        }
+
+        /* Bubbles for Boiling */
+        .bubbles { position: absolute; bottom: 0; width: 100%; height: 100%; display: none; }
+        .bubble {
+            position: absolute; background: rgba(255,255,255,0.7); border-radius: 50%;
+            animation: rise 1.5s infinite ease-in;
+        }
+        .bubbles.intense .bubble {
+            animation-duration: 1s;
+            background: rgba(255,255,255,0.85);
+        }
+        @keyframes rise {
+            0% { transform: translateY(0) scale(0.5); opacity: 0; }
+            50% { opacity: 0.8; }
+            100% { transform: translateY(-130px) scale(1.3); opacity: 0; }
+        }
+        @keyframes liquidBoil {
+            0% { transform: translateY(0); filter: brightness(1); }
+            100% { transform: translateY(-1px); filter: brightness(1.04); }
+        }
+
+        /* Thermometer */
+        .thermometer {
+            position: absolute;
+            top: 25px; left: 50%; transform: translateX(-50%);
+            width: 12px; height: 320px;
+            background: rgba(226, 232, 240, 0.9);
+            border: 2px solid #64748b;
+            border-radius: 12px;
+            z-index: 10;
+        }
+        .thermometer-liquid {
+            position: absolute; bottom: 0; width: 100%; height: 30%;
+            background: #ef4444; border-radius: 0 0 12px 12px;
+            transition: height 0.1s linear;
+        }
+        .thermometer-bulb {
+            position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%);
+            width: 24px; height: 24px;
+            background: #ef4444; border: 2px solid #64748b; border-radius: 50%;
+        }
+
+        /* Hot Plate */
+        .heater {
+            position: absolute; bottom: 0; width: 270px; height: 55px;
+            background: #334155; border-radius: 14px 14px 6px 6px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            z-index: 0;
+        }
+        .heater-light {
+            position: absolute; top: 12px; right: 28px;
+            width: 12px; height: 12px; border-radius: 50%; background: #1e293b;
+            transition: background 0.3s;
+        }
+        .heater.on .heater-light { background: #ff4d4d; box-shadow: 0 0 12px #ff4d4d; }
+
+        /* Right: Chart Area */
+        .chart-container {
+            background: white;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        .chart-header { margin-bottom: 0.8rem; }
+        .chart-title { font-weight: 700; color: var(--text-main); display: flex; justify-content: space-between; align-items: baseline; }
+        .status-msg {
+            font-size: 0.9rem; color: var(--primary); font-weight: 700;
+            height: 1.2rem; margin-top: 6px;
+        }
+        .chart-title-main {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .chart-expand-btn {
+            border: 1px solid var(--border);
+            background: #f8fafc;
+            color: var(--text-main);
+            border-radius: 999px;
+            padding: 0.35rem 0.8rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .chart-expand-btn:hover { background: #eff6ff; border-color: #93c5fd; color: var(--primary); }
+        canvas#graphCanvas { flex: 1; width: 100%; cursor: crosshair; }
+
+        .graph-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            z-index: 200;
+        }
+        .graph-modal.show { display: flex; }
+        .graph-modal-panel {
+            width: min(1120px, 92vw);
+            height: min(760px, 88vh);
+            background: white;
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 60px rgba(15, 23, 42, 0.22);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .graph-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.25rem;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border);
+        }
+        .graph-modal-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+        .graph-modal-close {
+            border: 1px solid var(--border);
+            background: white;
+            color: var(--text-main);
+            border-radius: 12px;
+            padding: 0.55rem 0.9rem;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .graph-modal-body {
+            flex: 1;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .graph-modal-status {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--primary);
+            min-height: 1.4rem;
+        }
+        canvas#expandedGraphCanvas {
+            flex: 1;
+            width: 100%;
+            background: white;
+            border-radius: 16px;
+        }
+
+        /* Bottom: Controls */
+        footer {
+            padding: 1.25rem 2rem;
+            background: #fff;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            z-index: 50;
+        }
+        .btn {
+            padding: 1rem 2rem;
+            border-radius: 16px;
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 1.05rem;
+            transition: all 0.2s;
+            display: flex; align-items: center; gap: 0.6rem;
+        }
+        .btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 6px rgba(37,99,235,0.2); }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(37,99,235,0.3); }
+        .btn-primary:active:not(:disabled) { transform: translateY(0); }
+        .btn-primary:disabled { background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+        
+        .btn-outline { background: #fff; border: 2.5px solid var(--primary); color: var(--primary); }
+        .btn-outline:hover { background: #eff6ff; }
+        
+        .btn-reset { background: #fff1f2; color: #e11d48; border: 2.5px solid #fecdd3; }
+        .btn-reset:hover { background: #ffe4e6; }
+
+        /* Tablet Responsive Optimization */
+        @media (max-width: 1024px) {
+            main { grid-template-columns: 1fr; overflow-y: auto; height: auto; padding-bottom: 120px; }
+            .scene-container { height: 480px; }
+            .chart-container { height: 420px; }
+            footer { position: fixed; bottom: 0; left: 0; width: 100%; padding: 1.2rem; box-shadow: 0 -4px 15px rgba(0,0,0,0.08); background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); }
+            .btn { padding: 0.9rem 1.5rem; font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🧪 과학 실험 시뮬레이션: 상태 변화와 열에너지</h1>
+        <div class="experiment-selector">
+            <button class="tab-btn active" onclick="switchExperiment(1)">실험 1: 얼음 가열</button>
+            <button class="tab-btn" onclick="switchExperiment(2)">실험 2: 물 가열</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- 좌측: 실험 장면 -->
+        <section class="scene-container">
+            <div class="scene-header">
+                <span class="exp-title" id="display-title">실험 1: 얼음 가열 (고체 → 액체)</span>
+                <div class="sensor-display">
+                    <div class="sensor-box">
+                        <span class="sensor-label">경과 시간</span>
+                        <span class="sensor-value" id="current-time">0</span><small style="color:#94a3b8; margin-left:2px; font-size:0.7rem;">초</small>
+                    </div>
+                    <div class="sensor-box">
+                        <span class="sensor-label">센서 온도</span>
+                        <span class="sensor-value" id="current-temp">-2.8</span><small style="color:#94a3b8; margin-left:2px; font-size:0.7rem;">℃</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="canvas-area">
+                <div class="lab-setup">
+                    <!-- 비커 (중탕용) -->
+                    <div class="outer-beaker">
+                        <div class="outer-water"></div>
+                    </div>
+                    
+                    <!-- 내부 플라스크 -->
+                    <div class="inner-flask">
+                        <div class="flask-shape" id="flask-visual">
+                            <div class="flask-liquid" id="flask-liquid"></div>
+                            <div class="flask-meltwater" id="flask-meltwater"></div>
+                            <div class="ice-container" id="ice-box"></div>
+                            <div class="boiling-chips" id="boiling-chips"><span class="boiling-chip"></span><span class="boiling-chip"></span><span class="boiling-chip"></span></div>
+                            <div class="bubbles" id="bubble-box"></div>
+                        </div>
+                    </div>
+
+                    <!-- 온도계 -->
+                    <div class="thermometer">
+                        <div class="thermometer-liquid" id="term-liquid"></div>
+                        <div class="thermometer-bulb"></div>
+                    </div>
+
+                    <!-- 가열기 -->
+                    <div class="heater" id="hotplate">
+                        <div class="heater-light"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 우측: 그래프 영역 -->
+        <section class="chart-container">
+            <div class="chart-header">
+                <div class="chart-title">
+                    <div class="chart-title-main">
+                        <span>가열 곡선 데이터</span>
+                        <button class="chart-expand-btn" type="button" onclick="openGraphModal()">그래프 확대</button>
+                    </div>
+                    <span style="font-size:0.8rem; font-weight:500; color:var(--text-muted);">단위: 초(s), ℃</span>
+                </div>
+                <div class="status-msg" id="status-text"></div>
+            </div>
+            <canvas id="graphCanvas"></canvas>
+        </section>
+    </main>
+
+    <div class="graph-modal" id="graph-modal" onclick="handleGraphModalBackdrop(event)">
+        <div class="graph-modal-panel">
+            <div class="graph-modal-header">
+                <span class="graph-modal-title">온도 변화 그래프 확대 보기</span>
+                <button class="graph-modal-close" type="button" onclick="closeGraphModal()">닫기</button>
+            </div>
+            <div class="graph-modal-body">
+                <div class="graph-modal-status" id="graph-modal-status"></div>
+                <canvas id="expandedGraphCanvas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <button id="start-btn" class="btn btn-primary" onclick="startExperiment()">
+            <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            실험 시작
+        </button>
+        <button id="record-btn" class="btn btn-outline" onclick="recordData()" disabled>
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4" stroke-linecap="round"/></svg>
+            실험 기록
+        </button>
+        <button id="connect-btn" class="btn btn-outline" onclick="connectLines()" disabled>
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M4 19l6-6 4 4 6-11" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            선 연결
+        </button>
+        <button class="btn btn-reset" onclick="resetExperiment()">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            초기화
+        </button>
+    </footer>
+
+    <script>
+        // 데이터셋 (1분=60초 기준)
+        const expData = {
+            1: [
+                {time: 0, temp: -2.8}, {time: 60, temp: -1.8}, {time: 120, temp: -1.0},
+                {time: 180, temp: -0.5}, {time: 240, temp: -0.1}, {time: 300, temp: 0.0},
+                {time: 360, temp: 0.0}, {time: 420, temp: 0.0}, {time: 480, temp: 0.0},
+                {time: 540, temp: 0.2}
+            ],
+            2: [
+                {time: 0, temp: 32.3}, {time: 60, temp: 40.9}, {time: 120, temp: 48.2},
+                {time: 180, temp: 56.4}, {time: 240, temp: 64.9}, {time: 300, temp: 77.1},
+                {time: 360, temp: 82.0}, {time: 420, temp: 88.2}, {time: 480, temp: 100.0},
+                {time: 540, temp: 100.0}
+            ]
+        };
+
+        let currentExp = 1;
+        let isRunning = false;
+        let simTime = 0; // 초 단위 (0 ~ 540)
+        let recordedPoints = [];
+        let showLines = false;
+        let animationId = null;
+        let lastTimestamp = 0;
+
+        // Canvas 설정
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        const expandedCanvas = document.getElementById('expandedGraphCanvas');
+        const expandedCtx = expandedCanvas.getContext('2d');
+        const graphModal = document.getElementById('graph-modal');
+        
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            const header = container.querySelector('.chart-header');
+            const containerWidth = container.clientWidth;
+            const availableHeight = container.clientHeight - (header ? header.offsetHeight : 0) - 8;
+            canvas.width = containerWidth * window.devicePixelRatio;
+            canvas.height = availableHeight * window.devicePixelRatio;
+            canvas.style.width = containerWidth + 'px';
+            canvas.style.height = availableHeight + 'px';
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            drawGraph();
+        }
+
+        function resizeExpandedCanvas() {
+            const body = expandedCanvas.parentElement;
+            const status = body.querySelector('.graph-modal-status');
+            const bodyStyles = getComputedStyle(body);
+            const bodyRect = body.getBoundingClientRect();
+            const verticalPadding = parseFloat(bodyStyles.paddingTop) + parseFloat(bodyStyles.paddingBottom);
+            const horizontalPadding = parseFloat(bodyStyles.paddingLeft) + parseFloat(bodyStyles.paddingRight);
+            const statusHeight = status ? status.getBoundingClientRect().height : 0;
+            const gap = 12;
+            const canvasWidth = Math.max(640, Math.floor(bodyRect.width - horizontalPadding));
+            const canvasHeight = Math.max(420, Math.floor(bodyRect.height - verticalPadding - statusHeight - gap));
+            expandedCanvas.width = canvasWidth * window.devicePixelRatio;
+            expandedCanvas.height = canvasHeight * window.devicePixelRatio;
+            expandedCanvas.style.width = canvasWidth + 'px';
+            expandedCanvas.style.height = canvasHeight + 'px';
+            expandedCtx.setTransform(1, 0, 0, 1, 0, 0);
+            expandedCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            drawGraph();
+        }
+
+        function openGraphModal() {
+            graphModal.classList.add('show');
+            document.getElementById('graph-modal-status').innerText = document.getElementById('status-text').innerText;
+            requestAnimationFrame(() => {
+                resizeExpandedCanvas();
+                requestAnimationFrame(resizeExpandedCanvas);
+            });
+            setTimeout(resizeExpandedCanvas, 80);
+        }
+
+        function closeGraphModal() {
+            graphModal.classList.remove('show');
+        }
+
+        function handleGraphModalBackdrop(event) {
+            if (event.target === graphModal) closeGraphModal();
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            if (graphModal.classList.contains('show')) resizeExpandedCanvas();
+        });
+        setTimeout(resizeCanvas, 100);
+
+        function switchExperiment(id) {
+            if (isRunning || recordedPoints.length > 0) {
+                // 실험이 완료된 상태(10개 기록)면 경고 없이 전환
+                if (recordedPoints.length < 10) {
+                    if(!confirm("진행 중인 실험 데이터가 사라집니다. 전환하시겠습니까?")) return;
+                }
+            }
+            currentExp = id;
+            document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+                btn.classList.toggle('active', idx + 1 === id);
+            });
+            resetExperiment();
+            
+            const title = document.getElementById('display-title');
+            title.innerText = id === 1 ? "실험 1: 얼음 가열 (고체 → 액체)" : "실험 2: 물 가열 (액체 → 기체)";
+        }
+
+        function resetExperiment() {
+            isRunning = false;
+            simTime = 0;
+            recordedPoints = [];
+            showLines = false;
+            cancelAnimationFrame(animationId);
+            
+            document.getElementById('start-btn').disabled = false;
+            document.getElementById('record-btn').disabled = true;
+            document.getElementById('connect-btn').disabled = true;
+            document.getElementById('hotplate').classList.remove('on');
+            document.getElementById('status-text').innerText = "";
+            
+            updateVisuals();
+            drawGraph();
+        }
+
+        function startExperiment() {
+            isRunning = true;
+            simTime = 0;
+            document.getElementById('start-btn').disabled = true;
+            document.getElementById('record-btn').disabled = false;
+            document.getElementById('hotplate').classList.add('on');
+            
+            lastTimestamp = performance.now();
+            requestAnimationFrame(tick);
+        }
+
+        // 1분(60초) = 현실 5초 로직
+        // 현실 1초 = 실험 12초
+        function tick(timestamp) {
+            if (!isRunning) return;
+            
+            const dt = (timestamp - lastTimestamp) / 1000; // 실제 경과 시간(초)
+            lastTimestamp = timestamp;
+            
+            simTime += dt * 12; // 실험 시간 증가
+            if (simTime > 540) simTime = 540;
+            
+            updateVisuals();
+            
+            if (simTime < 540) {
+                animationId = requestAnimationFrame(tick);
+            } else {
+                isRunning = false;
+                document.getElementById('status-text').innerText = "실험이 종료되었습니다. 모든 데이터를 기록해 보세요.";
+            }
+        }
+
+        // 선형 보간으로 현재 온도 계산
+        function getCurrentTemp(time) {
+            const data = expData[currentExp];
+            for (let i = 0; i < data.length - 1; i++) {
+                if (time >= data[i].time && time <= data[i + 1].time) {
+                    const t0 = data[i].time;
+                    const t1 = data[i + 1].time;
+                    const v0 = data[i].temp;
+                    const v1 = data[i + 1].temp;
+                    return v0 + (v1 - v0) * (time - t0) / (t1 - t0);
+                }
+            }
+            return data[data.length - 1].temp;
+        }
+
+        function updateVisuals() {
+            const temp = getCurrentTemp(simTime);
+            // v4: 초 단위 표시
+            document.getElementById('current-time').innerText = Math.floor(simTime);
+            document.getElementById('current-temp').innerText = temp.toFixed(1);
+
+            // 온도계 높이 조정 (범위: -10 ~ 110)
+            const heightPercent = ((temp + 10) / 120) * 100;
+            document.getElementById('term-liquid').style.height = `${Math.max(5, heightPercent)}%`;
+
+            // 상태 시각화
+            const iceBox = document.getElementById('ice-box');
+            const bubbleBox = document.getElementById('bubble-box');
+            const flaskVisual = document.getElementById('flask-visual');
+            const innerFlask = document.querySelector('.inner-flask');
+            const outerWater = document.querySelector('.outer-water');
+            const meltWater = document.getElementById('flask-meltwater');
+            const flaskLiquid = document.getElementById('flask-liquid');
+            const boilingChips = document.getElementById('boiling-chips');
+            
+            if (currentExp === 1) {
+                innerFlask.style.display = 'flex';
+                flaskVisual.style.display = 'block';
+                outerWater.classList.remove('boiling');
+                outerWater.parentElement.style.display = 'block';
+                outerWater.parentElement.style.visibility = 'visible';
+                outerWater.style.visibility = 'visible';
+                innerFlask.style.bottom = '85px';
+                meltWater.style.clipPath = 'polygon(33% 0%, 67% 0%, 95.5% 100%, 4.5% 100%)';
+                flaskLiquid.style.display = 'none';
+                flaskLiquid.classList.remove('boiling');
+                boilingChips.style.display = 'none';
+                bubbleBox.classList.remove('intense');
+                bubbleBox.style.display = 'none';
+                bubbleBox.innerHTML = '';
+                iceBox.innerHTML = '';
+                const iceCount = Math.max(0, 6 - Math.floor(simTime / 60));
+                const meltStep = 6 - iceCount;
+                const currentMinuteProgress = (simTime % 60) / 60;
+                const easedProgress = 1 - Math.pow(1 - currentMinuteProgress, 1.7);
+                const baseHeight = meltStep * 2.9;
+                const flowingLift = meltStep > 0 ? easedProgress * 1.15 : 0;
+                meltWater.style.height = `${Math.max(0, baseHeight + flowingLift)}%`;
+                meltWater.style.opacity = `${Math.min(0.82, 0.12 + (meltStep * 0.07) + (easedProgress * 0.06))}`;
+                // 300초(5분)가 될수록 얼음이 녹음
+                const iceLayouts = [
+                    { left: '18%', top: '54%', rotate: '-10deg' },
+                    { left: '42%', top: '46%', rotate: '8deg' },
+                    { left: '58%', top: '58%', rotate: '-4deg' },
+                    { left: '30%', top: '68%', rotate: '12deg' },
+                    { left: '52%', top: '74%', rotate: '-8deg' },
+                    { left: '40%', top: '60%', rotate: '5deg' }
+                ];
+                for(let i=0; i<iceCount; i++) {
+                    const cube = document.createElement('div');
+                    const layout = iceLayouts[i];
+                    cube.className = 'ice-cube';
+                    cube.style.left = layout.left;
+                    cube.style.top = layout.top;
+                    cube.style.transform = `rotate(${layout.rotate})`;
+                    iceBox.appendChild(cube);
+                }
+                if (temp >= 0 && simTime < 480) {
+                    document.getElementById('status-text').innerText = "온도가 일정하게 유지되는 구간(융해)을 관찰해 보세요.";
+                }
+            } else {
+                innerFlask.style.display = 'flex';
+                innerFlask.style.bottom = '48px';
+                flaskVisual.style.display = 'block';
+                outerWater.classList.remove('boiling');
+                outerWater.parentElement.style.display = 'none';
+                meltWater.style.height = '0%';
+                meltWater.style.opacity = '0';
+                flaskLiquid.style.display = 'block';
+                flaskLiquid.style.clipPath = 'polygon(33% 0%, 67% 0%, 96% 100%, 4% 100%)';
+                boilingChips.style.display = 'block';
+                iceBox.innerHTML = '';
+                if (bubbleBox.innerHTML === '') {
+                    for(let i=0; i<15; i++) {
+                        const b = document.createElement('div');
+                        b.className = 'bubble';
+                        b.style.left = Math.random() * 80 + 10 + '%';
+                        b.style.bottom = Math.random() * 20 + '%';
+                        b.style.animationDelay = Math.random() * 2 + 's';
+                        b.style.width = b.style.height = (Math.random() * 6 + 4) + 'px';
+                        bubbleBox.appendChild(b);
+                    }
+                }
+                if (temp >= 90) {
+                    bubbleBox.style.display = 'block';
+                } else {
+                    bubbleBox.style.display = 'none';
+                }
+                if (temp >= 100) {
+                    bubbleBox.classList.add('intense');
+                    flaskLiquid.classList.add('boiling');
+                } else {
+                    bubbleBox.classList.remove('intense');
+                    flaskLiquid.classList.remove('boiling');
+                }
+                // 100도 구간
+                if (temp >= 100) {
+                    document.getElementById('status-text').innerText = "온도가 일정하게 유지되는 구간(기화)을 관찰해 보세요.";
+                }
+            }
+        }
+
+        function recordData() {
+            // 가장 가까운 정수 분 시점 찾기 (0, 60, 120...)
+            const targetIndex = recordedPoints.length;
+            if (targetIndex >= expData[currentExp].length) return;
+            
+            const officialPoint = expData[currentExp][targetIndex];
+            
+            // 기록 버튼 허용 오차 (현재 시간이 해당 데이터 시간 근처여야 함)
+            // 학습용이므로 너무 엄격하지 않게 하되, 너무 빠르면 경고
+            if (simTime < officialPoint.time - 5 && targetIndex > 0) {
+                alert(`${officialPoint.time}초 시점에 도달했을 때 기록해 주세요.`);
+                return;
+            }
+
+            recordedPoints.push(officialPoint);
+            drawGraph();
+
+            if (recordedPoints.length >= 2) {
+                document.getElementById('connect-btn').disabled = false;
+            }
+            if (recordedPoints.length === 10) {
+                document.getElementById('record-btn').disabled = true;
+            }
+        }
+
+        function connectLines() {
+            showLines = true;
+            drawGraph();
+        }
+
+        function drawGraphOn(targetCtx, targetCanvas, options = {}) {
+            const w = targetCanvas.width / window.devicePixelRatio;
+            const h = targetCanvas.height / window.devicePixelRatio;
+            targetCtx.clearRect(0, 0, w, h);
+
+            const isExpanded = !!options.expanded;
+            const padding = isExpanded
+                ? { top: 42, right: 34, bottom: 96, left: 86 }
+                : { top: 32, right: 18, bottom: 64, left: 44 };
+            const chartW = w - padding.left - padding.right;
+            const chartH = h - padding.top - padding.bottom;
+            const fontSize = isExpanded ? 18 : 11;
+            const axisLabelSize = isExpanded ? 24 : 11;
+            const tickLength = isExpanded ? 8 : 5;
+            const pointRadius = isExpanded ? 9 : 6;
+            const lineWidth = isExpanded ? 4 : 3;
+
+            const getX = (t) => padding.left + (t / 540) * chartW;
+            const yMin = currentExp === 1 ? -6 : 0;
+            const yMax = currentExp === 1 ? 6 : 120;
+            const yStep = currentExp === 1 ? 2 : 20;
+            const getY = (v) => padding.top + chartH - ((v - yMin) / (yMax - yMin)) * chartH;
+
+            targetCtx.strokeStyle = '#e2e8f0';
+            targetCtx.lineWidth = 1;
+            for(let t=0; t<=540; t+=60) {
+                const x = getX(t);
+                targetCtx.beginPath();
+                targetCtx.moveTo(x, padding.top);
+                targetCtx.lineTo(x, padding.top + chartH);
+                targetCtx.stroke();
+            }
+
+            for(let v=yMin; v<=yMax; v+=yStep) {
+                const y = getY(v);
+                targetCtx.beginPath();
+                targetCtx.moveTo(padding.left, y);
+                targetCtx.lineTo(padding.left + chartW, y);
+                targetCtx.stroke();
+            }
+
+            targetCtx.strokeStyle = '#94a3b8';
+            targetCtx.lineWidth = 2;
+            targetCtx.beginPath();
+            targetCtx.moveTo(padding.left, padding.top);
+            targetCtx.lineTo(padding.left, padding.top + chartH);
+            targetCtx.lineTo(padding.left + chartW, padding.top + chartH);
+            targetCtx.stroke();
+
+            targetCtx.fillStyle = '#64748b';
+            targetCtx.font = `500 ${fontSize}px Pretendard`;
+            targetCtx.textAlign = 'center';
+            for(let t=0; t<=540; t+=60) {
+                const x = getX(t);
+                targetCtx.fillText(t / 60, x, padding.top + chartH + (isExpanded ? 28 : 20));
+                targetCtx.beginPath();
+                targetCtx.moveTo(x, padding.top + chartH);
+                targetCtx.lineTo(x, padding.top + chartH + tickLength);
+                targetCtx.stroke();
+            }
+            targetCtx.font = `700 ${axisLabelSize}px Pretendard`;
+            targetCtx.fillText("시간 (분)", padding.left + chartW / 2, padding.top + chartH + (isExpanded ? 62 : 40));
+
+            targetCtx.font = `500 ${fontSize}px Pretendard`;
+            targetCtx.textAlign = 'right';
+            for(let v=yMin; v<=yMax; v+=yStep) {
+                const y = getY(v);
+                targetCtx.fillText(v, padding.left - (isExpanded ? 14 : 10), y + (isExpanded ? 6 : 4));
+                if (v === 0 || v === 100) {
+                    targetCtx.setLineDash([5, 5]);
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(padding.left, y);
+                    targetCtx.lineTo(padding.left + chartW, y);
+                    targetCtx.stroke();
+                    targetCtx.setLineDash([]);
+                }
+            }
+            
+            targetCtx.save();
+            targetCtx.translate(isExpanded ? 30 : 15, padding.top + chartH / 2);
+            targetCtx.rotate(-Math.PI / 2);
+            targetCtx.font = `700 ${axisLabelSize}px Pretendard`;
+            targetCtx.fillText("온도 (℃)", 0, 0);
+            targetCtx.restore();
+
+            if (showLines && recordedPoints.length > 1) {
+                targetCtx.strokeStyle = varColor('--primary');
+                targetCtx.lineWidth = lineWidth;
+                targetCtx.beginPath();
+                targetCtx.moveTo(getX(recordedPoints[0].time), getY(recordedPoints[0].temp));
+                for(let i=1; i<recordedPoints.length; i++) {
+                    targetCtx.lineTo(getX(recordedPoints[i].time), getY(recordedPoints[i].temp));
+                }
+                targetCtx.stroke();
+            }
+
+            recordedPoints.forEach(p => {
+                targetCtx.fillStyle = varColor('--accent');
+                targetCtx.shadowBlur = isExpanded ? 6 : 4;
+                targetCtx.shadowColor = 'rgba(0,0,0,0.2)';
+                targetCtx.beginPath();
+                targetCtx.arc(getX(p.time), getY(p.temp), pointRadius, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.shadowBlur = 0;
+            });
+        }
+
+        function drawGraph() {
+            drawGraphOn(ctx, canvas);
+            if (graphModal.classList.contains('show')) {
+                document.getElementById('graph-modal-status').innerText = document.getElementById('status-text').innerText;
+                drawGraphOn(expandedCtx, expandedCanvas, { expanded: true });
+            }
+        }
+
+        function varColor(name) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+        // 초기 실행
+        updateVisuals();
+    </script>
+</body>
+</html>
